@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import Select, { components } from "react-select";
@@ -22,10 +22,11 @@ import axios from "axios";
 import { searchParams } from "../../store/searchParamsSlice.js";
 import { useSelector } from "react-redux";
 import { sendEventToConversionApi } from "../../lt-modules/functions/sendFbPageView.js";
-import { selectOptions } from "../../constants/globalConstants";
 import { schema } from "../../Layouts/validate.js";
 import { generateUUID } from "../../lt-modules/functions/generateUUID";
 import { handleServerErrors } from "../../lt-modules/functions/handleServerErrors.js";
+import { getBudgetOptionsByCurrency } from "../../constants/globalConstants";
+import { isEuropeanCountry } from "../../lt-modules/functions/isEuropeanCountry";
 
 const inputsLandTheme = {
   default: style.input_land,
@@ -46,6 +47,7 @@ const debouncedSubmit = debounce(async (type, siteName) => {
 export function Inputs(props) {
   const router = useRouter();
   const [regionCode, setRegionCode] = useState();
+  const [isEuroCurrency, setIsEuroCurrency] = useState(false);
   const modal = useModals();
   const queryParams = useSelector(searchParams);
   const [menuIsOpen, setMenuIsOpen] = useState(false);
@@ -257,6 +259,45 @@ export function Inputs(props) {
     unobserveOnEnter: true,
   });
 
+  useEffect(() => {
+    let isMounted = true;
+
+    const detectCurrency = async () => {
+      if (modal?.region) {
+        if (isMounted) {
+          setIsEuroCurrency(isEuropeanCountry(modal.region));
+        }
+        return;
+      }
+
+      try {
+        const location = await getLocationData();
+        if (isMounted && location?.country) {
+          setIsEuroCurrency(isEuropeanCountry(location.country));
+        }
+      } catch {
+        if (isMounted) {
+          setIsEuroCurrency(false);
+        }
+      }
+    };
+
+    detectCurrency();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [modal?.region]);
+
+  const budgetOptions = useMemo(
+    () => getBudgetOptionsByCurrency(isEuroCurrency),
+    [isEuroCurrency],
+  );
+
+  useEffect(() => {
+    setValue("budget", undefined, { shouldValidate: false });
+  }, [isEuroCurrency, setValue]);
+
   return (
     <div className={style.input_land_out} id="test-drive">
       <div
@@ -386,7 +427,7 @@ export function Inputs(props) {
                       aria-label="Budget"
                       {...field}
                       placeholder={props.budgetPlaceholder}
-                      options={selectOptions}
+                      options={budgetOptions}
                       isSearchable={false}
                       components={{ DropdownIndicator }}
                       onMenuOpen={handleMenuOpen}
@@ -451,6 +492,7 @@ export function Inputs(props) {
 
 export function InputsWName(props) {
   const [regionCode, setRegionCode] = useState();
+  const [isEuroCurrency, setIsEuroCurrency] = useState(false);
   const image = props.image ? props.image : "/index/catalogs.png";
   const router = useRouter();
   const queryParams = useSelector(searchParams);
@@ -590,6 +632,45 @@ export function InputsWName(props) {
       ? setRegionCode(modal?.region.toLowerCase())
       : setRegionCode("us");
   }, [modal.region]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const detectCurrency = async () => {
+      if (modal?.region) {
+        if (isMounted) {
+          setIsEuroCurrency(isEuropeanCountry(modal.region));
+        }
+        return;
+      }
+
+      try {
+        const location = await getLocationData();
+        if (isMounted && location?.country) {
+          setIsEuroCurrency(isEuropeanCountry(location.country));
+        }
+      } catch {
+        if (isMounted) {
+          setIsEuroCurrency(false);
+        }
+      }
+    };
+
+    detectCurrency();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [modal?.region]);
+
+  const budgetOptions = useMemo(
+    () => getBudgetOptionsByCurrency(isEuroCurrency),
+    [isEuroCurrency],
+  );
+
+  useEffect(() => {
+    setValue("budget", undefined, { shouldValidate: false });
+  }, [isEuroCurrency, setValue]);
 
   const customStyles = {
     control: (provided, state) => ({
@@ -797,7 +878,7 @@ export function InputsWName(props) {
                             ? props.budgetPlaceholder
                             : "Budget*"
                         }
-                        options={selectOptions}
+                        options={budgetOptions}
                         isSearchable={false}
                         components={{ DropdownIndicator }}
                         onMenuOpen={handleMenuOpen}
