@@ -13,7 +13,7 @@ import { schema } from "./validate";
 
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 
 import { setUserData } from "../../../../store/actions/userData";
 import { sendEventToConversionApi } from "../../../../lt-modules/functions/sendFbPageView.js";
@@ -23,6 +23,7 @@ import { companyOptions } from "../../../../constants/globalConstants.js";
 import { handleServerErrors } from "../../../../lt-modules/functions/handleServerErrors.js";
 import { getLocationData } from "../../../../lt-modules/functions/postData.js";
 import { getName } from "country-list";
+import { searchParams } from "../../../../store/searchParamsSlice.js";
 
 const debouncedSubmit = debounce(async (type, siteName) => {
   try {
@@ -41,6 +42,7 @@ export function InputsWName(props) {
   const [regionCode, setRegionCode] = useState();
   const modal = useModals();
   const eventId = generateUUID();
+  const queryParams = useSelector(searchParams);
 
   useEffect(() => {
     modal?.region
@@ -126,6 +128,9 @@ export function InputsWName(props) {
       pageUrl: window.location.href,
       country: countryName || "",
       city: locationInfo.city || "",
+      query: queryParams || router.query,
+      orderName: "Partner | LT NET",
+      fromSite: window.location.hostname,
     };
 
     try {
