@@ -133,8 +133,6 @@ export function InputsWName(props) {
       fromSite: window.location.hostname,
     };
 
-    console.log(data);
-
     try {
       const postToPRMResponse = await axios.post(
         "https://back.netronic.net/partners",
